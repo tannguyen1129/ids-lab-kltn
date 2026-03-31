@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>IDS Lab Experiments Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0b1220; color: #e8eefc; margin: 0; padding: 24px; }
+    h1 { margin-top: 0; }
+    .cards { display: grid; grid-template-columns: repeat(4, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .card, .panel { background: #121b2d; border: 1px solid #27334d; border-radius: 14px; padding: 16px; }
+    .kpi-title { font-size: 13px; opacity: 0.85; margin-bottom: 8px; }
+    .kpi-value { font-size: 30px; font-weight: 700; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(320px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .panel h2 { margin-top: 0; font-size: 18px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px; border-bottom: 1px solid #24324d; text-align: left; vertical-align: top; }
+    th { position: sticky; top: 0; background: #121b2d; }
+    .muted { opacity: 0.7; font-size: 12px; }
+    .status-success { color: #7bd88f; font-weight: 700; }
+    .status-failed { color: #ff7676; font-weight: 700; }
+    .status-processing { color: #ffd166; font-weight: 700; }
+    @media (max-width: 1100px) {
+      .cards, .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <h1>IDS Lab Experiments Dashboard</h1>
+  <p class="muted">KPI + charts + run table cho live traffic thực nghiệm</p>
+
+  <div class="cards">
+    <div class="card"><div class="kpi-title">Total Runs</div><div class="kpi-value" id="kpi-total-runs">-</div></div>
+    <div class="card"><div class="kpi-title">Attack Runs</div><div class="kpi-value" id="kpi-attack-runs">-</div></div>
+    <div class="card"><div class="kpi-title">Avg Detection Latency (s)</div><div class="kpi-value" id="kpi-detect-latency">-</div></div>
+    <div class="card"><div class="kpi-title">Avg End-to-End Latency (s)</div><div class="kpi-value" id="kpi-e2e-latency">-</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Runs by Scenario</h2>
+      <canvas id="chart-runs-by-scenario"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Latency by Scenario</h2>
+      <canvas id="chart-latency-by-scenario"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Label Distribution</h2>
+      <canvas id="chart-labels-distribution"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Action Success</h2>
+      <canvas id="chart-action-success"></canvas>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Recent Experiment Runs</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Run ID</th>
+          <th>Scenario</th>
+          <th>PCAP</th>
+          <th>Binary</th>
+          <th>Label</th>
+          <th>Binary Conf</th>
+          <th>Detect Latency</th>
+          <th>E2E Latency</th>
+          <th>Review</th>
+          <th>Respond</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="runs-tbody"></tbody>
+    </table>
+  </div>
+
+  <script>window.API_BASE = window.API_BASE || "";</script>
+  <script src="./dashboard_experiments.js"></script>
+</body>
+</html>

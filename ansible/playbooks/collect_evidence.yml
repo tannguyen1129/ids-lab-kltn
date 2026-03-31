@@ -1,0 +1,63 @@
+---
+- name: Collect evidence from target
+  hosts: "{{ target_host }}"
+  become: true
+  gather_facts: false
+
+  vars:
+    evidence_dir: "/tmp/ids-evidence-{{ inference_id }}"
+    src_ip: "{{ src_ip | default('unknown') }}"
+    predicted_label: "{{ predicted_label | default('unknown') }}"
+    decision_level: "{{ decision_level | default('unknown') }}"
+
+  tasks:
+    - name: Create evidence directory
+      file:
+        path: "{{ evidence_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Save metadata
+      copy:
+        dest: "{{ evidence_dir }}/meta.txt"
+        content: |
+          inference_id={{ inference_id }}
+          src_ip={{ src_ip }}
+          predicted_label={{ predicted_label }}
+          decision_level={{ decision_level }}
+
+    - name: Capture hostname
+      shell: hostname > "{{ evidence_dir }}/hostname.txt"
+      changed_when: false
+
+    - name: Capture ip addr
+      shell: ip addr > "{{ evidence_dir }}/ip_addr.txt"
+      changed_when: false
+
+    - name: Capture ip route
+      shell: ip route > "{{ evidence_dir }}/ip_route.txt"
+      changed_when: false
+
+    - name: Capture ss output
+      shell: ss -tulpn > "{{ evidence_dir }}/ss_tulpn.txt"
+      changed_when: false
+
+    - name: Capture ufw status
+      shell: ufw status verbose > "{{ evidence_dir }}/ufw_status.txt"
+      changed_when: false
+      ignore_errors: true
+
+    - name: Capture nginx status
+      shell: systemctl status nginx --no-pager > "{{ evidence_dir }}/nginx_status.txt"
+      changed_when: false
+      ignore_errors: true
+
+    - name: Capture auth log tail
+      shell: tail -n 200 /var/log/auth.log > "{{ evidence_dir }}/auth_tail.txt"
+      changed_when: false
+      ignore_errors: true
+
+    - name: Capture syslog tail
+      shell: tail -n 200 /var/log/syslog > "{{ evidence_dir }}/syslog_tail.txt"
+      changed_when: false
+      ignore_errors: true

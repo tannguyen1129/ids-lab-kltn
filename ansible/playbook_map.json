@@ -1,0 +1,30 @@
+{
+  "default": {
+    "review": "playbooks/collect_evidence.yml",
+    "respond": "playbooks/block_src_ufw.yml"
+  },
+  "XSS": {
+    "review": "playbooks/collect_evidence.yml",
+    "respond": "playbooks/block_src_ufw.yml"
+  },
+  "Recon-PortScan": {
+    "review": "playbooks/collect_evidence.yml",
+    "respond": "playbooks/block_src_ufw.yml"
+  },
+  "Recon-HostDiscovery": {
+    "review": "playbooks/collect_evidence.yml",
+    "respond": "playbooks/block_src_ufw.yml"
+  },
+  "Recon-PingSweep": {
+    "review": "playbooks/collect_evidence.yml",
+    "respond": "playbooks/block_src_ufw.yml"
+  },
+  "VulnerabilityScan": {
+    "review": "playbooks/collect_evidence.yml",
+    "respond": "playbooks/block_src_ufw.yml"
+  },
+  "DictionaryBruteForce": {
+    "review": "playbooks/collect_evidence.yml",
+    "respond": "playbooks/block_src_ufw.yml"
+  }
+}

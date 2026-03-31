@@ -1,0 +1,62 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local state / secrets
+.env
+.env.*
+*.pem
+*.key
+*.crt
+state/
+
+# Runtime data
+logs/
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Captures and generated features
+pcap/incoming/
+pcap/processing/
+pcap/done/
+pcap/failed/
+pcap/features/
+*.pcap
+*.pcapng
+*.csv
+
+# Experiments / reports
+experiments/
+document/*.docx
+document/*.ipynb_checkpoints/
+
+# Model artifacts
+models/*.pkl
+models/*.joblib
+models/*.bin
+models/*.jsonl
+
+# Keep feature contract if you want it in Git
+!models/feature_cols.json
+
+# Service / local temp files
+*.log
+*.out
+*.err
