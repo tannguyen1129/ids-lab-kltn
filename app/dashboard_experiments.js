@@ -29,15 +29,15 @@
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td>${textOrDash(item.run_id)}</td>
-        <td>${textOrDash(item.scenario)}</td>
         <td>${textOrDash(item.pcap_file)}</td>
-        <td>${textOrDash(item.predicted_binary)}</td>
+        <td>${textOrDash(item.expected_label)}</td>
         <td>${textOrDash(item.predicted_label)}</td>
         <td>${numOrDash(item.binary_confidence, 4)}</td>
-        <td>${numOrDash(item.detection_latency_sec, 3)}</td>
-        <td>${numOrDash(item.end_to_end_latency_sec, 3)}</td>
-        <td>${textOrDash(item.review_status)}</td>
-        <td>${textOrDash(item.respond_status)}</td>
+        <td>${textOrDash(item.threshold_level)}</td>
+        <td>${textOrDash(item.decision)}</td>
+        <td>${textOrDash(item.playbook_id)}</td>
+        <td>${textOrDash(item.action_result)}</td>
+        <td>${textOrDash(item.processing_stage)}</td>
         <td>${textOrDash(item.run_status)}</td>
       `;
       tbody.appendChild(tr);
@@ -102,12 +102,21 @@
       getJson("/api/experiments/charts"),
     ]);
 
-    setKpi("kpi-total-runs", summary.total_runs);
-    setKpi("kpi-attack-runs", summary.attack_runs);
-    setKpi("kpi-detect-latency", numOrDash(summary.avg_detection_latency_sec, 3));
-    setKpi("kpi-e2e-latency", numOrDash(summary.avg_end_to_end_latency_sec, 3));
+    const items = runs.items || [];
+    const attackRuns = items.filter(x => (x.predicted_binary || "").toLowerCase() === "attack").length;
+    const benignRuns = items.filter(x => (x.predicted_binary || "").toLowerCase() === "benign").length;
+    const autoResp = items.filter(x => (x.threshold_level || "") === "T3").length;
+    const actionSuccess = items.filter(x => (x.action_result || "").toLowerCase() === "success").length;
+    const actionFailed = items.filter(x => (x.action_result || "").toLowerCase() === "failed").length;
 
-    buildRunsTable(runs.items || []);
+    setKpi("kpi-total-runs", summary.total_runs ?? items.length);
+    setKpi("kpi-benign-runs", benignRuns);
+    setKpi("kpi-attack-runs", attackRuns);
+    setKpi("kpi-auto-response", autoResp);
+    setKpi("kpi-action-success", actionSuccess);
+    setKpi("kpi-action-failed", actionFailed);
+
+    buildRunsTable(items);
     buildCharts(chartsData);
   }
 

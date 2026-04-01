@@ -18,6 +18,7 @@ from app.config import (
     BINARY_SCALER_PATH,
     FEATURE_COLS_PATH,
     LABEL_ENCODER_PATH,
+    LABEL_MAP_PATH,
     MULTICLASS_MODEL_PATH,
     MULTICLASS_SCALER_PATH,
 )
@@ -26,6 +27,7 @@ from app.experiment_store import (
     upsert_experiment_run,
     mark_feature_done,
     mark_inference_done,
+    patch_run,
     mark_review_done,
     mark_respond_done,
     mark_run_failed,
@@ -72,6 +74,8 @@ DEFAULT_INFER_CMD_TEMPLATE = (
     f"--multiclass-model {shlex.quote(str(MULTICLASS_MODEL_PATH))} "
     f"--label-encoder {shlex.quote(str(LABEL_ENCODER_PATH))}"
 )
+if LABEL_MAP_PATH.exists():
+    DEFAULT_INFER_CMD_TEMPLATE += f" --label-map {shlex.quote(str(LABEL_MAP_PATH))}"
 
 if BINARY_SCALER_PATH.exists():
     DEFAULT_INFER_CMD_TEMPLATE += f" --binary-scaler {shlex.quote(str(BINARY_SCALER_PATH))}"
@@ -143,6 +147,108 @@ def recommended_actions(binary_decision: str | None, decision_level: str | None)
     if decision_level == "medium":
         return ["review"]
     return []
+
+
+def _normalize_label(raw: str | None) -> str:
+    label = str(raw or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if not label:
+        return ""
+    if label.startswith("class_"):
+        return label
+    alias = {
+        "recon_portscan": "recon",
+        "recon_hostdiscovery": "recon",
+        "recon_pingsweep": "recon",
+        "dictionarybruteforce": "brute_force",
+        "webattack": "web_attack",
+    }
+    return alias.get(label, label)
+
+
+def _threshold_decision_from_result(result: dict[str, Any]) -> dict[str, str]:
+    binary_decision = str(result.get("binary_decision") or "").lower()
+    conf = float(result.get("binary_attack_confidence") or 0.0)
+    pred_label = _normalize_label(result.get("multiclass_label"))
+
+    if binary_decision != "attack":
+        return {
+            "threshold_level": "T0",
+            "decision": "no_action",
+            "playbook_id": "none",
+            "predicted_label": pred_label or "benign",
+            "action_result": "none",
+        }
+
+    if conf < 0.70:
+        return {
+            "threshold_level": "T1",
+            "decision": "alert_only",
+            "playbook_id": "alert_only.yml",
+            "predicted_label": pred_label or "needs_review",
+            "action_result": "none",
+        }
+
+    if pred_label in {"recon", "brute_force"}:
+        return {
+            "threshold_level": "T2",
+            "decision": "controlled_response",
+            "playbook_id": "block_ip.yml",
+            "predicted_label": pred_label,
+            "action_result": "pending",
+        }
+
+    if pred_label in {"web_probe", "xss", "sql_injection", "web_attack"}:
+        return {
+            "threshold_level": "T2",
+            "decision": "controlled_response",
+            "playbook_id": "contain_web_attack.yml",
+            "predicted_label": pred_label,
+            "action_result": "pending",
+        }
+
+    if pred_label in {"dns_tunnel", "dns_exfiltration"}:
+        return {
+            "threshold_level": "T2",
+            "decision": "controlled_response",
+            "playbook_id": "mitigate_dns_tunnel.yml",
+            "predicted_label": pred_label,
+            "action_result": "pending",
+        }
+
+    if pred_label in {"dos", "ddos"} and conf >= 0.80:
+        return {
+            "threshold_level": "T3",
+            "decision": "auto_response",
+            "playbook_id": "isolate_service.yml",
+            "predicted_label": pred_label,
+            "action_result": "pending",
+        }
+
+    if pred_label in {"malware_c2", "botnet", "ransomware"} and conf >= 0.80:
+        return {
+            "threshold_level": "T3",
+            "decision": "auto_response",
+            "playbook_id": "mitigate_malware_c2.yml",
+            "predicted_label": pred_label,
+            "action_result": "pending",
+        }
+
+    if pred_label in {"lateral_movement", "smb_bruteforce", "pass_the_hash"} and conf >= 0.80:
+        return {
+            "threshold_level": "T3",
+            "decision": "auto_response",
+            "playbook_id": "mitigate_lateral_movement.yml",
+            "predicted_label": pred_label,
+            "action_result": "pending",
+        }
+
+    return {
+        "threshold_level": "T1",
+        "decision": "alert_only",
+        "playbook_id": "alert_only.yml",
+        "predicted_label": pred_label or "needs_review",
+        "action_result": "none",
+    }
 
 
 def run_shell(command: str) -> subprocess.CompletedProcess[str]:
@@ -318,6 +424,7 @@ def process_one_pcap(incoming_pcap: Path) -> None:
 
     try:
         run_id = upsert_experiment_run(meta)
+        patch_run(run_id, {"processing_stage": "uploaded", "progress_pct": 5, "run_status": "processing"})
 
         # Move pcap + meta sang processing
         move_file_if_exists(incoming_pcap, processing_pcap)
@@ -346,6 +453,7 @@ def process_one_pcap(incoming_pcap: Path) -> None:
         logger.info("Using extracted CSV: %s", csv_path)
 
         mark_feature_done(run_id)
+        patch_run(run_id, {"processing_stage": "processing", "progress_pct": 45})
 
         # STEP 2: INFERENCE
         infer_cmd = INFER_CMD_TEMPLATE.format(csv=quote_path(csv_path))
@@ -361,6 +469,19 @@ def process_one_pcap(incoming_pcap: Path) -> None:
             result["decision_level"] = infer_decision_level(result)
 
         mark_inference_done(run_id, result)
+        decision = _threshold_decision_from_result(result)
+        patch_run(
+            run_id,
+            {
+                "threshold_level": decision["threshold_level"],
+                "decision": decision["decision"],
+                "playbook_id": decision["playbook_id"],
+                "action_result": decision["action_result"],
+                "predicted_label": decision["predicted_label"],
+                "processing_stage": "inferred",
+                "progress_pct": 75,
+            },
+        )
 
         # STEP 3: GHI inference_results
         inference_id = insert_inference_result(processing_pcap, meta, result)
@@ -370,6 +491,7 @@ def process_one_pcap(incoming_pcap: Path) -> None:
         if AUTO_ACTIONS and inference_id:
             src_ip = result.get("top_src_ip") or meta.get("src_ip")
             actions = recommended_actions(result.get("binary_decision"), result.get("decision_level"))
+            last_action_status = "none"
 
             for action in actions:
                 try:
@@ -387,6 +509,7 @@ def process_one_pcap(incoming_pcap: Path) -> None:
                         mark_review_done(run_id, ok)
                     elif action == "respond":
                         mark_respond_done(run_id, ok)
+                    last_action_status = ok
 
                     logger.info("Action %s completed with status=%s for run_id=%s", action, ok, run_id)
                 except Exception as action_exc:
@@ -395,10 +518,14 @@ def process_one_pcap(incoming_pcap: Path) -> None:
                         mark_review_done(run_id, "failed")
                     elif action == "respond":
                         mark_respond_done(run_id, "failed")
+                    last_action_status = "failed"
+
+            patch_run(run_id, {"action_result": last_action_status, "progress_pct": 95})
 
         # Move pcap + meta sang done
         move_file_if_exists(processing_pcap, DONE_DIR / processing_pcap.name)
         move_file_if_exists(processing_meta, DONE_DIR / processing_meta.name)
+        patch_run(run_id, {"processing_stage": "done", "progress_pct": 100, "run_status": "completed"})
 
         logger.info("PCAP done: %s", processing_pcap.name)
 
@@ -409,6 +536,7 @@ def process_one_pcap(incoming_pcap: Path) -> None:
         if run_id:
             try:
                 mark_run_failed(run_id, str(exc))
+                patch_run(run_id, {"processing_stage": "failed", "progress_pct": 100})
             except Exception:
                 logger.exception("Could not mark run failed for %s", run_id)
 

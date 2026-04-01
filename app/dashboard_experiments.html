@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>IDS Lab Experiments Dashboard</title>
+  <title>IDS Lab PCAP Experiments Dashboard</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -27,14 +27,16 @@
   </style>
 </head>
 <body>
-  <h1>IDS Lab Experiments Dashboard</h1>
-  <p class="muted">KPI + charts + run table cho live traffic thực nghiệm</p>
+  <h1>IDS Lab PCAP Experiments Dashboard</h1>
+  <p class="muted">Offline pipeline: upload PCAP - feature extraction - inference - threshold - action</p>
 
   <div class="cards">
     <div class="card"><div class="kpi-title">Total Runs</div><div class="kpi-value" id="kpi-total-runs">-</div></div>
+    <div class="card"><div class="kpi-title">Benign Runs</div><div class="kpi-value" id="kpi-benign-runs">-</div></div>
     <div class="card"><div class="kpi-title">Attack Runs</div><div class="kpi-value" id="kpi-attack-runs">-</div></div>
-    <div class="card"><div class="kpi-title">Avg Detection Latency (s)</div><div class="kpi-value" id="kpi-detect-latency">-</div></div>
-    <div class="card"><div class="kpi-title">Avg End-to-End Latency (s)</div><div class="kpi-value" id="kpi-e2e-latency">-</div></div>
+    <div class="card"><div class="kpi-title">Auto Response (T3)</div><div class="kpi-value" id="kpi-auto-response">-</div></div>
+    <div class="card"><div class="kpi-title">Action Success</div><div class="kpi-value" id="kpi-action-success">-</div></div>
+    <div class="card"><div class="kpi-title">Action Failed</div><div class="kpi-value" id="kpi-action-failed">-</div></div>
   </div>
 
   <div class="grid">
@@ -62,15 +64,15 @@
       <thead>
         <tr>
           <th>Run ID</th>
-          <th>Scenario</th>
           <th>PCAP</th>
-          <th>Binary</th>
-          <th>Label</th>
-          <th>Binary Conf</th>
-          <th>Detect Latency</th>
-          <th>E2E Latency</th>
-          <th>Review</th>
-          <th>Respond</th>
+          <th>Expected</th>
+          <th>Predicted</th>
+          <th>Confidence</th>
+          <th>Threshold</th>
+          <th>Decision</th>
+          <th>Playbook</th>
+          <th>Action</th>
+          <th>Stage</th>
           <th>Status</th>
         </tr>
       </thead>

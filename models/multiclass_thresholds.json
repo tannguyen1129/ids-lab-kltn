@@ -1,0 +1,12 @@
+{
+  "__default__": 0.35,
+  "sql_injection": 0.22,
+  "xss": 0.22,
+  "web_attack": 0.25,
+  "commandinjection": 0.30,
+  "ddos_syn_flood": 0.45,
+  "ddos_http_flood": 0.45,
+  "dos_http_flood": 0.42,
+  "recon_portscan": 0.30,
+  "dictionarybruteforce": 0.30
+}

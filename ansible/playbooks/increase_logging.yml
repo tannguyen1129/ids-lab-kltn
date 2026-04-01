@@ -1,0 +1,23 @@
+---
+- name: Increase logging level for short investigation window
+  hosts: "{{ target_host }}"
+  become: true
+  gather_facts: false
+
+  vars:
+    marker_file: /tmp/ids-increase-logging.marker
+
+  tasks:
+    - name: Create marker for logging escalation
+      copy:
+        dest: "{{ marker_file }}"
+        mode: "0644"
+        content: |
+          logging_mode=escalated
+          at={{ lookup('pipe', 'date -Iseconds') }}
+
+    - name: Reload rsyslog if present
+      service:
+        name: rsyslog
+        state: reloaded
+      ignore_errors: true

@@ -72,11 +72,16 @@ def ensure_experiment_runs_schema(db_path: str | Path = DB_PATH) -> None:
 def load_meta_for_pcap(pcap_path: str | Path) -> dict[str, Any]:
     pcap_path = Path(pcap_path)
     meta_path = pcap_path.with_suffix(".meta.json")
+    stem = pcap_path.stem.split("__")[0].strip()
+    inferred_scenario = stem.lower().replace("-", "_").replace(" ", "_") if stem else "uploaded"
     if meta_path.exists():
-        return json.loads(meta_path.read_text(encoding="utf-8"))
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if not meta.get("scenario"):
+            meta["scenario"] = inferred_scenario
+        return meta
     return {
         "run_id": pcap_path.stem,
-        "scenario": None,
+        "scenario": inferred_scenario,
         "src_ip": None,
         "dst_ip": None,
         "pcap_file": pcap_path.name,
@@ -174,13 +179,16 @@ def mark_inference_done(
 ) -> None:
     row = get_run(run_id, db_path=db_path) or {}
     t_inference_done = now_iso()
+    binary_decision = result.get("binary_decision")
+    multiclass_label = result.get("multiclass_label")
+    fallback_label = "benign" if str(binary_decision).lower() != "attack" else "needs_review"
     patch_run(
         run_id,
         {
             "t_inference_done": t_inference_done,
             "detection_latency_sec": _latency_seconds(row.get("t_scp_end"), t_inference_done),
-            "predicted_binary": result.get("binary_decision"),
-            "predicted_label": result.get("multiclass_label"),
+            "predicted_binary": binary_decision,
+            "predicted_label": multiclass_label or fallback_label,
             "binary_confidence": result.get("binary_attack_confidence"),
             "multiclass_confidence": result.get("multiclass_confidence"),
             "decision_level": result.get("decision_level"),

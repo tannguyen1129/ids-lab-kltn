@@ -1,0 +1,28 @@
+---
+- name: Release review hold (allow source after manual decision)
+  hosts: "{{ target_host }}"
+  become: true
+  gather_facts: false
+
+  vars:
+    src_ip: "{{ src_ip | default('') }}"
+    inference_id: "{{ inference_id | default('unknown') }}"
+    hold_dir: /tmp/ids-review-hold
+
+  tasks:
+    - name: Validate src_ip
+      fail:
+        msg: "src_ip is required for review release"
+      when: src_ip | length == 0
+
+    - name: Remove temporary hold rule for source IP
+      command: "ufw delete deny from {{ src_ip }}"
+      register: release_cmd
+      changed_when: "'deleted' in (release_cmd.stdout | lower)"
+      failed_when: false
+
+    - name: Remove hold metadata file
+      file:
+        path: "{{ hold_dir }}/{{ inference_id }}.txt"
+        state: absent
+

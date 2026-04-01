@@ -1,0 +1,39 @@
+---
+- name: Contain web attack source (XSS/SQLi/Web probe)
+  hosts: "{{ target_host }}"
+  become: true
+  gather_facts: false
+
+  vars:
+    src_ip: "{{ src_ip | default('') }}"
+
+  tasks:
+    - name: Validate src_ip
+      fail:
+        msg: "src_ip is required"
+      when: src_ip | length == 0
+
+    - name: Ensure UFW installed
+      apt:
+        name: ufw
+        state: present
+        update_cache: false
+
+    - name: Allow SSH access
+      command: ufw allow 22/tcp
+      changed_when: false
+
+    - name: Enable UFW
+      command: ufw --force enable
+      changed_when: false
+      ignore_errors: true
+
+    - name: Block attacker source to HTTP
+      command: "ufw deny proto tcp from {{ src_ip }} to any port 80"
+      register: deny_http
+      changed_when: "'added' in (deny_http.stdout | lower) or 'updated' in (deny_http.stdout | lower)"
+
+    - name: Block attacker source to HTTPS
+      command: "ufw deny proto tcp from {{ src_ip }} to any port 443"
+      register: deny_https
+      changed_when: "'added' in (deny_https.stdout | lower) or 'updated' in (deny_https.stdout | lower)"

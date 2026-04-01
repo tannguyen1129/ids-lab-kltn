@@ -1,30 +1,82 @@
 {
   "default": {
-    "review": "playbooks/collect_evidence.yml",
-    "respond": "playbooks/block_src_ufw.yml"
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/block_ip.yml"
   },
-  "XSS": {
-    "review": "playbooks/collect_evidence.yml",
-    "respond": "playbooks/block_src_ufw.yml"
+  "benign": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/review_release.yml"
   },
-  "Recon-PortScan": {
-    "review": "playbooks/collect_evidence.yml",
-    "respond": "playbooks/block_src_ufw.yml"
+  "recon": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/block_ip.yml"
   },
-  "Recon-HostDiscovery": {
-    "review": "playbooks/collect_evidence.yml",
-    "respond": "playbooks/block_src_ufw.yml"
+  "brute_force": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/block_ip.yml"
   },
-  "Recon-PingSweep": {
-    "review": "playbooks/collect_evidence.yml",
-    "respond": "playbooks/block_src_ufw.yml"
+  "web_probe": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/contain_web_attack.yml"
   },
-  "VulnerabilityScan": {
-    "review": "playbooks/collect_evidence.yml",
-    "respond": "playbooks/block_src_ufw.yml"
+  "xss": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/contain_web_attack.yml"
   },
-  "DictionaryBruteForce": {
-    "review": "playbooks/collect_evidence.yml",
-    "respond": "playbooks/block_src_ufw.yml"
+  "sql_injection": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/contain_web_attack.yml"
+  },
+  "sqlinjection": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/contain_web_attack.yml"
+  },
+  "web_attack": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/contain_web_attack.yml"
+  },
+  "needs_review": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/alert_only.yml"
+  },
+  "dns_tunnel": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/mitigate_dns_tunnel.yml"
+  },
+  "dns_exfiltration": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/mitigate_dns_tunnel.yml"
+  },
+  "malware_c2": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/mitigate_malware_c2.yml"
+  },
+  "botnet": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/mitigate_malware_c2.yml"
+  },
+  "ransomware": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/mitigate_malware_c2.yml"
+  },
+  "lateral_movement": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/mitigate_lateral_movement.yml"
+  },
+  "smb_bruteforce": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/mitigate_lateral_movement.yml"
+  },
+  "pass_the_hash": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/mitigate_lateral_movement.yml"
+  },
+  "dos": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/isolate_service.yml"
+  },
+  "ddos": {
+    "review": "playbooks/review_hold.yml",
+    "respond": "playbooks/isolate_service.yml"
   }
 }

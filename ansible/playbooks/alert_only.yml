@@ -1,0 +1,29 @@
+---
+- name: Alert only (no hard response)
+  hosts: "{{ target_host }}"
+  become: true
+  gather_facts: false
+
+  vars:
+    run_id: "{{ run_id | default('unknown-run') }}"
+    src_ip: "{{ src_ip | default('unknown') }}"
+    predicted_label: "{{ predicted_label | default('unknown') }}"
+    decision_level: "{{ decision_level | default('T1') }}"
+    alert_dir: "/tmp/ids-alerts"
+
+  tasks:
+    - name: Ensure alert directory exists
+      file:
+        path: "{{ alert_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Write alert marker
+      copy:
+        dest: "{{ alert_dir }}/{{ run_id }}.txt"
+        mode: "0644"
+        content: |
+          run_id={{ run_id }}
+          src_ip={{ src_ip }}
+          predicted_label={{ predicted_label }}
+          decision_level={{ decision_level }}

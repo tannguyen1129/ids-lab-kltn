@@ -1,0 +1,41 @@
+---
+- name: Isolate service during high-confidence attack
+  hosts: "{{ target_host }}"
+  become: true
+  gather_facts: false
+
+  vars:
+    service_name: "{{ service_name | default('nginx') }}"
+    src_ip: "{{ src_ip | default('') }}"
+
+  tasks:
+    - name: Validate src_ip
+      fail:
+        msg: "src_ip is required"
+      when: src_ip | length == 0
+
+    - name: Stop target service if available
+      service:
+        name: "{{ service_name }}"
+        state: stopped
+      ignore_errors: true
+
+    - name: Ensure UFW installed
+      apt:
+        name: ufw
+        state: present
+        update_cache: false
+
+    - name: Allow SSH explicitly
+      command: ufw allow 22/tcp
+      changed_when: false
+
+    - name: Enable UFW
+      command: ufw --force enable
+      changed_when: false
+      ignore_errors: true
+
+    - name: Deny attacker source
+      command: "ufw deny from {{ src_ip }}"
+      register: deny_isolate
+      changed_when: "'added' in (deny_isolate.stdout | lower) or 'updated' in (deny_isolate.stdout | lower)"

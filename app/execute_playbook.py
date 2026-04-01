@@ -9,6 +9,10 @@ from .config import ANSIBLE_DIR, ANSIBLE_INVENTORY, DEFAULT_TARGET_HOST, PLAYBOO
 from .db import insert_action
 
 
+def _normalize_label(value: str | None) -> str:
+    return str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
+
+
 def load_playbook_map() -> dict[str, Any]:
     if Path(PLAYBOOK_MAP_PATH).exists():
         with open(PLAYBOOK_MAP_PATH, "r", encoding="utf-8") as f:
@@ -23,8 +27,22 @@ def load_playbook_map() -> dict[str, Any]:
 
 def resolve_playbook(action_type: str, predicted_label: str | None = None) -> str:
     mapping = load_playbook_map()
-    if predicted_label and predicted_label in mapping and action_type in mapping[predicted_label]:
-        return mapping[predicted_label][action_type]
+    normalized_mapping: dict[str, Any] = {}
+    for label, conf in mapping.items():
+        if label == "default":
+            continue
+        normalized_mapping[_normalize_label(label)] = conf
+
+    normalized_label = _normalize_label(predicted_label)
+    label_aliases = {
+        "unknown_suspect": "needs_review",
+        "unknown_attack": "needs_review",
+        "unknown": "needs_review",
+    }
+    normalized_label = label_aliases.get(normalized_label, normalized_label)
+
+    if normalized_label and normalized_label in normalized_mapping and action_type in normalized_mapping[normalized_label]:
+        return normalized_mapping[normalized_label][action_type]
     if "default" in mapping and action_type in mapping["default"]:
         return mapping["default"][action_type]
     raise ValueError(f"No playbook mapping found for action_type={action_type} label={predicted_label}")
